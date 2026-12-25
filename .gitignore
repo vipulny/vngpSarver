@@ -1,0 +1,31 @@
+# Build outputs & IDE caches
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+*.pdb
+
+# Private web projects, runtime binaries & archives
+htdocs/
+dist/
+downloads/
+apache/
+php/
+php-versions/
+mysql/
+phpmyadmin/
+tools/
+*.exe
+*.zip
+*.7z
+
+# Local runtime state & databases
+data/
+backups/
+logs/
+temp/
+settings.json
+*.sqlite
+*.db
+.env

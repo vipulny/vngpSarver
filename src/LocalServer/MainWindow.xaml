@@ -1,0 +1,1239 @@
+<Window x:Class="LocalServer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        xmlns:controls="clr-namespace:LocalServer.Controls"
+        Title="vngpServer"
+        Icon="pack://application:,,,/Assets/app.ico"
+        Width="1040" Height="660"
+        MinWidth="780" MinHeight="500"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        FontSize="11.5"
+        KeyDown="Window_KeyDown">
+
+    <Grid>
+        <!-- MAIN CONTENT AREA (Full width when sidebar is auto-hidden / fullscreen) -->
+        <DockPanel x:Name="MainContentContainer" LastChildFill="True" Margin="190,10,12,10">
+            <!-- Compact Bottom Status Strip (hidden during fullscreen site view) -->
+            <Border x:Name="BottomStatusBar"
+                    DockPanel.Dock="Bottom"
+                    Background="{DynamicResource CardBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrushSubtle}"
+                    BorderThickness="0,1,0,0"
+                    CornerRadius="8"
+                    Padding="10,5"
+                    Margin="0,8,0,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding HealthStatusText}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource StatusBlueBrush}" VerticalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <controls:ThreeDotLoader Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding StatusBanner}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Page Switcher -->
+            <TabControl SelectedIndex="{Binding ActiveTabIndex}" BorderThickness="0" Background="Transparent" Padding="0">
+                <TabControl.Resources>
+                    <Style TargetType="TabItem">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                    </Style>
+                </TabControl.Resources>
+
+                <!-- TAB 0: COMPACT CONTROL PANEL & MONITORING -->
+                <TabItem>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <!-- Port Conflict Alert Banner -->
+                            <Border Visibility="{Binding HasPortConflict, Converter={StaticResource BoolVis}}"
+                                    Background="{DynamicResource StatusOrangeBgBrush}"
+                                    BorderBrush="{DynamicResource StatusOrangeBrush}"
+                                    BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,8">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Use Suggested Port"
+                                            Command="{Binding ApplyPortConflictFixCommand}"
+                                            Style="{StaticResource WarningButtonStyle}" Padding="8,4" Margin="8,0,0,0"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Port Conflict Detected" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource StatusOrangeBrush}"/>
+                                        <TextBlock Text="{Binding PortConflictMessage}" TextWrapping="Wrap" FontSize="11"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Quick Actions -->
+                            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <TextBlock Text="Quick Actions" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                    <WrapPanel>
+                                        <Button Content="Start All" Command="{Binding StartAllCommand}" Style="{StaticResource SuccessButtonStyle}" Margin="0,0,5,5"/>
+                                        <Button Content="Stop All" Command="{Binding StopAllCommand}" Style="{StaticResource DangerButtonStyle}" Margin="0,0,5,5"/>
+                                        <Button Content="Restart All" Command="{Binding RestartAllCommand}" Style="{StaticResource WarningButtonStyle}" Margin="0,0,5,5"/>
+                                        <Button Content="{Binding OpenSiteButtonText}" Command="{Binding OpenLocalhostCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,5,5"/>
+                                        <Button Content="Open phpMyAdmin" Command="{Binding OpenPhpMyAdminCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,5,5"/>
+                                        <Button Content="Project Folder" Command="{Binding OpenProjectFolderCommand}" Style="{StaticResource ModernButtonStyle}" Margin="0,0,5,5"/>
+                                        <Button Content="Configuration" Command="{Binding OpenConfigurationCommand}" Style="{StaticResource PurpleButtonStyle}" Margin="0,0,5,5"/>
+                                        <Button Content="View Logs" Command="{Binding ViewLogsCommand}" Style="{StaticResource ModernButtonStyle}" Margin="0,0,5,5"/>
+                                        <Button Content="Settings" Command="{Binding SettingsTabCommand}" Style="{StaticResource ModernButtonStyle}" Margin="0,0,5,5"/>
+                                        <Button Content="Exit" Command="{Binding ExitCommand}" Style="{StaticResource ModernButtonStyle}" Margin="0,0,0,5"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Server Modules Table -->
+                            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <TextBlock Text="Server Modules" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                    <Grid Margin="6,0,6,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110"/>
+                                            <ColumnDefinition Width="130"/>
+                                            <ColumnDefinition Width="70"/>
+                                            <ColumnDefinition Width="80"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="MODULE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <TextBlock Grid.Column="1" Text="STATUS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <TextBlock Grid.Column="2" Text="PID" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <TextBlock Grid.Column="3" Text="PORT" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <TextBlock Grid.Column="4" Text="ACTIONS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </Grid>
+
+                                    <!-- Apache Row -->
+                                    <Border Style="{StaticResource RowDividerStyle}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="130"/>
+                                                <ColumnDefinition Width="70"/>
+                                                <ColumnDefinition Width="80"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="Apache" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            <Border Grid.Column="1" HorizontalAlignment="Left" CornerRadius="10" Padding="8,2" Background="{Binding ApacheState, Converter={StaticResource StateBrush}, ConverterParameter=bg}">
+                                                <TextBlock Text="{Binding ApacheStatus}" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding ApacheState, Converter={StaticResource StateBrush}}"/>
+                                            </Border>
+                                            <TextBlock Grid.Column="2" Text="{Binding ApachePid}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding ApachePort}" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="4" Orientation="Horizontal">
+                                                <Button Content="Start" Command="{Binding StartApacheCommand}" Style="{StaticResource SuccessButtonStyle}" Padding="8,3" Margin="0,0,4,0"/>
+                                                <Button Content="Stop" Command="{Binding StopApacheCommand}" Style="{StaticResource DangerButtonStyle}" Padding="8,3" Margin="0,0,4,0"/>
+                                                <Button Content="Restart" Command="{Binding RestartApacheCommand}" Style="{StaticResource WarningButtonStyle}" Padding="8,3" Margin="0,0,4,0"/>
+                                                <Button Content="Download" Command="{Binding OpenDownloadPopupCommand}" CommandParameter="apache" Style="{StaticResource PrimaryButtonStyle}" Padding="8,3"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- MySQL Row -->
+                                    <Border Style="{StaticResource RowDividerStyle}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="130"/>
+                                                <ColumnDefinition Width="70"/>
+                                                <ColumnDefinition Width="80"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="MySQL" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            <Border Grid.Column="1" HorizontalAlignment="Left" CornerRadius="10" Padding="8,2" Background="{Binding MySqlState, Converter={StaticResource StateBrush}, ConverterParameter=bg}">
+                                                <TextBlock Text="{Binding MySqlStatus}" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding MySqlState, Converter={StaticResource StateBrush}}"/>
+                                            </Border>
+                                            <TextBlock Grid.Column="2" Text="{Binding MySqlPid}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding MySqlPort}" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="4" Orientation="Horizontal">
+                                                <Button Content="Start" Command="{Binding StartMySqlCommand}" Style="{StaticResource SuccessButtonStyle}" Padding="8,3" Margin="0,0,4,0"/>
+                                                <Button Content="Stop" Command="{Binding StopMySqlCommand}" Style="{StaticResource DangerButtonStyle}" Padding="8,3" Margin="0,0,4,0"/>
+                                                <Button Content="Restart" Command="{Binding RestartMySqlCommand}" Style="{StaticResource WarningButtonStyle}" Padding="8,3" Margin="0,0,4,0"/>
+                                                <Button Content="Download" Command="{Binding OpenDownloadPopupCommand}" CommandParameter="mysql" Style="{StaticResource PrimaryButtonStyle}" Padding="8,3"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- PHP Row -->
+                                    <Border Style="{StaticResource RowDividerStyle}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="130"/>
+                                                <ColumnDefinition Width="70"/>
+                                                <ColumnDefinition Width="80"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="PHP" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            <Border Grid.Column="1" HorizontalAlignment="Left" CornerRadius="10" Padding="8,2" Background="{Binding PhpState, Converter={StaticResource StateBrush}, ConverterParameter=bg}">
+                                                <TextBlock Text="{Binding PhpStatus}" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding PhpState, Converter={StaticResource StateBrush}}"/>
+                                            </Border>
+                                            <TextBlock Grid.Column="2" Text="—" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="3" Text="—" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="4" Orientation="Horizontal">
+                                                <Button Content="Config" Command="{Binding PhpConfigCommand}" Style="{StaticResource PurpleButtonStyle}" Padding="8,3" Margin="0,0,4,0"/>
+                                                <Button Content="Info" Command="{Binding PhpInfoCommand}" Style="{StaticResource ModernButtonStyle}" Padding="8,3" Margin="0,0,4,0"/>
+                                                <Button Content="Download" Command="{Binding OpenDownloadPopupCommand}" CommandParameter="php" Style="{StaticResource PrimaryButtonStyle}" Padding="8,3"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- phpMyAdmin Row -->
+                                    <Border Style="{StaticResource RowDividerStyle}" BorderThickness="0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="110"/>
+                                                <ColumnDefinition Width="130"/>
+                                                <ColumnDefinition Width="70"/>
+                                                <ColumnDefinition Width="80"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="phpMyAdmin" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                            <Border Grid.Column="1" HorizontalAlignment="Left" CornerRadius="10" Padding="8,2" Background="{Binding PmaState, Converter={StaticResource StateBrush}, ConverterParameter=bg}">
+                                                <TextBlock Text="{Binding PmaStatus}" FontSize="10.5" FontWeight="SemiBold" Foreground="{Binding PmaState, Converter={StaticResource StateBrush}}"/>
+                                            </Border>
+                                            <TextBlock Grid.Column="2" Text="—" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding PmaPort}" VerticalAlignment="Center"/>
+                                            <StackPanel Grid.Column="4" Orientation="Horizontal">
+                                                <Button Content="Open" Command="{Binding OpenPhpMyAdminCommand}" Style="{StaticResource SuccessButtonStyle}" Padding="10,3" Margin="0,0,4,0"/>
+                                                <Button Content="Download" Command="{Binding OpenDownloadPopupCommand}" CommandParameter="phpmyadmin" Style="{StaticResource PrimaryButtonStyle}" Padding="8,3"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Real-Time Monitoring Strip -->
+                            <UniformGrid Columns="4" Margin="0,0,0,8">
+                                <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,6,0" Padding="8,6">
+                                    <StackPanel>
+                                        <TextBlock Text="APACHE CPU / RAM" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <TextBlock Text="{Binding ApacheCpuText}" FontSize="14" FontWeight="Bold" Margin="0,2,0,0"/>
+                                        <TextBlock Text="{Binding ApacheRamText}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,6,0" Padding="8,6">
+                                    <StackPanel>
+                                        <TextBlock Text="MYSQL CPU / RAM" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <TextBlock Text="{Binding MySqlCpuText}" FontSize="14" FontWeight="Bold" Margin="0,2,0,0"/>
+                                        <TextBlock Text="{Binding MySqlRamText}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,6,0" Padding="8,6">
+                                    <StackPanel>
+                                        <TextBlock Text="UPTIME / PROCESSES" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <TextBlock Text="{Binding UptimeText}" FontSize="14" FontWeight="Bold" Margin="0,2,0,0"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Procs: " FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            <TextBlock Text="{Binding ActiveProcessesText}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource CardBorderStyle}" Padding="8,6">
+                                    <StackPanel>
+                                        <TextBlock Text="DB CONNS / RESPONSE" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <TextBlock Text="{Binding ResponseTimeText}" FontSize="14" FontWeight="Bold" Margin="0,2,0,0"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="DB Conns: " FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            <TextBlock Text="{Binding ActiveDbConnsText}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
+
+                            <!-- Live Error Logs -->
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Live Error Logs (Apache · MySQL · PHP)" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                                    <TextBox Text="{Binding LiveErrorLogs, Mode=OneWay}"
+                                             IsReadOnly="True"
+                                             TextWrapping="Wrap"
+                                             Height="105"
+                                             VerticalScrollBarVisibility="Auto"
+                                             FontFamily="Cascadia Mono, Consolas"
+                                             FontSize="10.5"
+                                             Style="{StaticResource ModernTextBoxStyle}"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- TAB 1: CONFIGURATION MANAGER -->
+                <TabItem>
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Content="Restore Last Working" Command="{Binding RestoreConfigBackupCommand}" Style="{StaticResource WarningButtonStyle}" Margin="0,0,6,0"/>
+                                    <Button Content="Validate &amp; Save" Command="{Binding SaveAndValidateConfigCommand}" Style="{StaticResource PurpleButtonStyle}"/>
+                                </StackPanel>
+                                <ComboBox ItemsSource="{Binding ManagedConfigs}"
+                                          SelectedItem="{Binding SelectedConfigFile}"
+                                          DisplayMemberPath="DisplayName"
+                                          Width="270" Height="28" FontSize="11.5" HorizontalAlignment="Left"/>
+                            </DockPanel>
+                            <TextBlock DockPanel.Dock="Bottom" Text="{Binding ConfigValidationStatus}" Margin="0,6,0,0" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                            <TextBox Text="{Binding ConfigEditorContent, UpdateSourceTrigger=PropertyChanged}"
+                                     AcceptsReturn="True" AcceptsTab="True"
+                                     FontFamily="Cascadia Mono, Consolas" FontSize="11.5"
+                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                     Style="{StaticResource ModernTextBoxStyle}"/>
+                        </DockPanel>
+                    </Border>
+                </TabItem>
+
+                <!-- TAB 2: PHP & EXTENSIONS -->
+                <TabItem>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Margin="0,0,0,8">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="Active PHP:" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <ComboBox ItemsSource="{Binding AvailablePhpVersions}" SelectedItem="{Binding SelectedPhpVersion}" Width="110" Height="28" FontSize="11.5" Margin="0,0,8,0"/>
+                                    <Button Content="Switch" Command="{Binding SwitchPhpVersionCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,0"/>
+                                    <Button Content="Load phpinfo()" Command="{Binding PhpInfoCommand}" Style="{StaticResource ModernButtonStyle}"/>
+                                </StackPanel>
+                                <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Content="Apply &amp; Restart Apache" Command="{Binding ApplyPhpExtensionsCommand}" Style="{StaticResource SuccessButtonStyle}"/>
+                            </DockPanel>
+                        </Border>
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Margin="0,0,8,0">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="PHP Extension Manager" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl ItemsSource="{Binding PhpExtensions}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Style="{StaticResource RowDividerStyle}">
+                                                        <DockPanel>
+                                                            <CheckBox DockPanel.Dock="Right" IsChecked="{Binding IsEnabled}" IsEnabled="{Binding IsAvailable}" VerticalAlignment="Center"/>
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="11.5"/>
+                                                                <TextBlock Text="{Binding Description}" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                            </StackPanel>
+                                                        </DockPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </Border>
+                            <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Text="PHP Info (php -i)" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                    <TextBox Text="{Binding PhpInfoOutput, Mode=OneWay}" IsReadOnly="True"
+                                             FontFamily="Cascadia Mono, Consolas" FontSize="11"
+                                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                             Style="{StaticResource ModernTextBoxStyle}"/>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </TabItem>
+
+                <!-- TAB 3: VIRTUAL HOSTS & LOCAL HTTPS -->
+                <TabItem>
+                    <StackPanel>
+                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,8">
+                            <StackPanel>
+                                <TextBlock Text="Local HTTPS (SSL)" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                <WrapPanel VerticalAlignment="Center">
+                                    <CheckBox Content="Enable Local HTTPS (Port 443)" IsChecked="{Binding HttpsEnabled}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                    <CheckBox Content="Trust Self-Signed Cert" IsChecked="{Binding TrustLocalCert}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                    <Button Content="Apply HTTPS" Command="{Binding ApplyHttpsCommand}" Style="{StaticResource PurpleButtonStyle}"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,8">
+                            <StackPanel>
+                                <TextBlock Text="Add Virtual Host" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                <WrapPanel>
+                                    <TextBox Text="{Binding NewVhostDomain, UpdateSourceTrigger=PropertyChanged}" Width="180" Margin="0,0,6,0" Style="{StaticResource ModernTextBoxStyle}"/>
+                                    <TextBox Text="{Binding NewVhostDocRoot, UpdateSourceTrigger=PropertyChanged}" Width="220" Margin="0,0,6,0" Style="{StaticResource ModernTextBoxStyle}"/>
+                                    <Button Content="Add VHost" Command="{Binding AddVirtualHostCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,0"/>
+                                    <Button Content="Sync Hosts (Admin)" Command="{Binding SyncHostsFileCommand}" Style="{StaticResource WarningButtonStyle}"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardBorderStyle}">
+                            <StackPanel>
+                                <TextBlock Text="Configured Virtual Hosts" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                <ItemsControl ItemsSource="{Binding VirtualHosts}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource RowDividerStyle}">
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Content="Remove"
+                                                            Command="{Binding DataContext.RemoveVirtualHostCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding Id}"
+                                                            Style="{StaticResource DangerButtonStyle}" Padding="8,3"/>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Domain}" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{Binding DocumentRoot}" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </TabItem>
+
+                <!-- TAB 4: DATABASE & BACKUPS -->
+                <TabItem>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <TextBlock Text="MySQL Connection &amp; Security" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                    <TextBlock Text="Changes auto-sync to Environment Variables (account_db_config.php), Apache SetEnv, and my.ini." FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8"/>
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="210"/>
+                                            <ColumnDefinition Width="24"/>
+                                            <ColumnDefinition Width="120"/>
+                                            <ColumnDefinition Width="180"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="32"/>
+                                            <RowDefinition Height="32"/>
+                                            <RowDefinition Height="32"/>
+                                        </Grid.RowDefinitions>
+
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Host:" VerticalAlignment="Center"/>
+                                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding DbConfigHost, UpdateSourceTrigger=PropertyChanged}" FontFamily="Cascadia Mono, Consolas" Style="{StaticResource ModernTextBoxStyle}" Margin="0,2"/>
+
+                                        <TextBlock Grid.Row="0" Grid.Column="3" Text="Port:" VerticalAlignment="Center"/>
+                                        <TextBox Grid.Row="0" Grid.Column="4" Text="{Binding DbConfigPort, UpdateSourceTrigger=PropertyChanged}" FontFamily="Cascadia Mono, Consolas" Style="{StaticResource ModernTextBoxStyle}" Margin="0,2"/>
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="User:" VerticalAlignment="Center"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding DbConfigUser, UpdateSourceTrigger=PropertyChanged}" FontFamily="Cascadia Mono, Consolas" Style="{StaticResource ModernTextBoxStyle}" Margin="0,2"/>
+
+                                        <TextBlock Grid.Row="1" Grid.Column="3" Text="SSL Required:" VerticalAlignment="Center"/>
+                                        <ComboBox Grid.Row="1" Grid.Column="4" ItemsSource="{Binding DbSslOptions}" SelectedItem="{Binding DbConfigSslRequired}" Height="26" FontSize="11.5" Margin="0,2"/>
+
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="New Password:" VerticalAlignment="Center"/>
+                                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding NewRootPassword, UpdateSourceTrigger=PropertyChanged}" FontFamily="Cascadia Mono, Consolas" Style="{StaticResource ModernTextBoxStyle}" Margin="0,2" ToolTip="Leave blank to keep current password"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="3" Grid.ColumnSpan="2" Text="Default local password: root" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                                    </Grid>
+
+                                    <WrapPanel>
+                                        <Button Content="Save DB Settings" Command="{Binding SaveDbConfigCommand}" Style="{StaticResource SuccessButtonStyle}" Margin="0,0,8,0"/>
+                                        <Button Content="Change Root Password" Command="{Binding ChangeRootPasswordCommand}" Style="{StaticResource PurpleButtonStyle}"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Backup &amp; Restore" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                    <WrapPanel Margin="0,0,0,6">
+                                        <ComboBox ItemsSource="{Binding Databases}" SelectedItem="{Binding SelectedDatabase}" Width="200" Height="28" FontSize="11.5" Margin="0,0,6,0"/>
+                                        <Button Content="Refresh" Command="{Binding RefreshDatabasesCommand}" Style="{StaticResource ModernButtonStyle}" Margin="0,0,6,0"/>
+                                        <Button Content="Backup (.sql)" Command="{Binding BackupNowCommand}" Style="{StaticResource SuccessButtonStyle}" Margin="0,0,6,0"/>
+                                        <Button Content="Restore" Command="{Binding RestoreBackupCommand}" Style="{StaticResource WarningButtonStyle}"/>
+                                    </WrapPanel>
+                                    <ListBox ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}" Height="180" FontSize="11" Background="{DynamicResource InputBackgroundBrush}" Foreground="{DynamicResource TextPrimaryBrush}" BorderBrush="{DynamicResource BorderBrushSubtle}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" Width="280"/>
+                                                    <TextBlock Text="{Binding SizeFormatted}" Width="80" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                    <TextBlock Text="{Binding CreatedLocal}" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- TAB 5: PROJECTS & LOGS -->
+                <TabItem>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="1.4*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Margin="0,0,8,0">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="Projects (htdocs)" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <Button DockPanel.Dock="Right" Content="Create" Command="{Binding CreateProjectCommand}" Style="{StaticResource SuccessButtonStyle}" Margin="6,0,0,0"/>
+                                    <TextBox Text="{Binding NewProjectName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}"/>
+                                </DockPanel>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding Projects}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Style="{StaticResource RowDividerStyle}">
+                                                    <DockPanel>
+                                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                            <Button Content="Open" Command="{Binding DataContext.OpenUrlCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding Url}" Style="{StaticResource PrimaryButtonStyle}" Padding="7,3" Margin="0,0,4,0"/>
+                                                            <Button Content="Dir" Command="{Binding DataContext.OpenFolderCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding FolderPath}" Style="{StaticResource ModernButtonStyle}" Padding="7,3"/>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    </DockPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </Border>
+                        <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button Content="Refresh" Command="{Binding RefreshSelectedLogCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,4,0"/>
+                                        <Button Content="Clear" Command="{Binding ClearSelectedLogCommand}" Style="{StaticResource DangerButtonStyle}"/>
+                                    </StackPanel>
+                                    <ComboBox ItemsSource="{Binding LogTypes}" SelectedItem="{Binding SelectedLogType}" Width="150" Height="28" FontSize="11.5" HorizontalAlignment="Left"/>
+                                </DockPanel>
+                                <TextBox Text="{Binding LogViewerContent, Mode=OneWay}" IsReadOnly="True"
+                                         FontFamily="Cascadia Mono, Consolas" FontSize="11"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                         Style="{StaticResource ModernTextBoxStyle}"/>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <!-- TAB 6: COMPACT SETTINGS -->
+                <TabItem>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <Border Style="{StaticResource CardBorderStyle}">
+                            <StackPanel>
+                                <TextBlock Text="Application &amp; Server Settings" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="195"/>
+                                        <ColumnDefinition Width="200"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="30"/>
+                                        <RowDefinition Height="30"/>
+                                        <RowDefinition Height="30"/>
+                                        <RowDefinition Height="30"/>
+                                        <RowDefinition Height="30"/>
+                                        <RowDefinition Height="30"/>
+                                        <RowDefinition Height="30"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Site Name (URL Host):" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding SettingsSiteName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,2"/>
+                                    <TextBlock Grid.Row="0" Grid.Column="2" Text="Auto-adds .vngp (e.g. myshop → myshop.vngp)" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Project Folder (htdocs):" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SettingsDocumentRoot, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,2"/>
+                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Default: C:\htdocs or htdocs" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+
+                                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Apache HTTP Port:" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding SettingsApachePort}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,2"/>
+
+                                    <TextBlock Grid.Row="3" Grid.Column="0" Text="Apache HTTPS Port:" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding SettingsApacheSslPort}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,2"/>
+
+                                    <TextBlock Grid.Row="4" Grid.Column="0" Text="MySQL Port:" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding SettingsMySqlPort}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,2"/>
+
+                                    <TextBlock Grid.Row="5" Grid.Column="0" Text="MySQL Buffer Pool (MB):" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding SettingsBufferPoolMb}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,2"/>
+
+                                    <TextBlock Grid.Row="6" Grid.Column="0" Text="Auto-Backup Interval (Hrs):" VerticalAlignment="Center"/>
+                                    <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding AutoBackupIntervalHours}" Style="{StaticResource ModernTextBoxStyle}" Margin="0,2"/>
+                                </Grid>
+
+                                <UniformGrid Columns="2" Margin="0,2,0,8">
+                                    <CheckBox Content="Minimize to System Tray" IsChecked="{Binding SettingsMinimizeToTray}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2"/>
+                                    <CheckBox Content="Close Hides to System Tray" IsChecked="{Binding SettingsCloseToTray}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2"/>
+                                    <CheckBox Content="Start with Windows" IsChecked="{Binding SettingsStartWithWindows}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2"/>
+                                    <CheckBox Content="Auto-Start Servers on Launch" IsChecked="{Binding SettingsAutoStartServers}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2"/>
+                                    <CheckBox Content="Crash Detection &amp; Auto-Recovery" IsChecked="{Binding SettingsAutoRestartOnCrash}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2"/>
+                                    <CheckBox Content="Scheduled Auto Database Backup" IsChecked="{Binding AutoBackupEnabled}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2"/>
+                                </UniformGrid>
+                                <CheckBox Content="Allow LAN / Remote Access (Warning: binds 0.0.0.0 instead of 127.0.0.1)" IsChecked="{Binding SettingsRemoteAccess}" Foreground="{DynamicResource StatusOrangeBrush}" Margin="0,0,0,10"/>
+
+                                <WrapPanel>
+                                    <Button Content="Save &amp; Apply Settings" Command="{Binding SaveSettingsCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,4"/>
+                                    <Button Content="Sync Site to Hosts (Admin)" Command="{Binding SyncHostsFileCommand}" Style="{StaticResource WarningButtonStyle}" Margin="0,0,6,4"/>
+                                    <Button Content="Install Services (Admin)" Command="{Binding InstallWindowsServicesCommand}" Style="{StaticResource PurpleButtonStyle}" Margin="0,0,6,4"/>
+                                    <Button Content="Uninstall Services (Admin)" Command="{Binding UninstallWindowsServicesCommand}" Style="{StaticResource DangerButtonStyle}" Margin="0,0,0,4"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- TAB 7: EMBEDDED FULLSCREEN-CAPABLE MULTI-TAB BROWSER -->
+                <TabItem>
+                    <Border x:Name="WebViewOuterBorder" Background="{DynamicResource CardBackgroundBrush}">
+                        <DockPanel LastChildFill="True">
+                            <StackPanel x:Name="WebViewToolbar" DockPanel.Dock="Top" Background="{DynamicResource CardElevatedBrush}">
+                                <!-- Slim Browser Tab Strip -->
+                                <Border Height="28" Padding="6,3,6,1" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,0,0,1">
+                                    <DockPanel LastChildFill="True">
+                                        <Button DockPanel.Dock="Right"
+                                                Content="&#x2715;"
+                                                Command="{Binding CloseSiteToControlPanelCommand}"
+                                                Width="24" Height="22"
+                                                Padding="0"
+                                                Margin="6,0,0,0"
+                                                FontSize="11" FontWeight="Bold"
+                                                Style="{StaticResource DangerButtonStyle}"
+                                                ToolTip="Exit Browser &amp; Return to Control Panel"/>
+                                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <ItemsControl x:Name="BrowserTabStrip">
+                                                    <ItemsControl.ItemsPanel>
+                                                        <ItemsPanelTemplate>
+                                                            <StackPanel Orientation="Horizontal"/>
+                                                        </ItemsPanelTemplate>
+                                                    </ItemsControl.ItemsPanel>
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border x:Name="TabPill"
+                                                                    Height="22"
+                                                                    MinWidth="86" MaxWidth="185"
+                                                                    CornerRadius="6"
+                                                                    Padding="7,0,4,0"
+                                                                    Margin="0,0,4,0"
+                                                                    Cursor="Hand"
+                                                                    Tag="{Binding}"
+                                                                    MouseLeftButtonDown="BrowserTab_Click"
+                                                                    MouseDown="BrowserTab_MouseDown">
+                                                                <Border.Style>
+                                                                    <Style TargetType="Border">
+                                                                        <Setter Property="Background" Value="Transparent"/>
+                                                                        <Setter Property="BorderBrush" Value="Transparent"/>
+                                                                        <Setter Property="BorderThickness" Value="1"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                                <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}"/>
+                                                                                <Setter Property="BorderBrush" Value="{DynamicResource BorderBrushSubtle}"/>
+                                                                            </DataTrigger>
+                                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                                <Setter Property="Background" Value="{DynamicResource NavHoverBrush}"/>
+                                                                            </Trigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Border.Style>
+                                                                <DockPanel LastChildFill="True">
+                                                                    <Button DockPanel.Dock="Right"
+                                                                            Content="&#x2715;"
+                                                                            Width="16" Height="16"
+                                                                            Padding="0"
+                                                                            Margin="4,0,0,0"
+                                                                            FontSize="8.5"
+                                                                            Background="Transparent"
+                                                                            Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                            BorderThickness="0"
+                                                                            Cursor="Hand"
+                                                                            Tag="{Binding}"
+                                                                            Click="CloseTabBtn_Click"
+                                                                            ToolTip="Close Tab"/>
+                                                                    <controls:SlimTabDots DockPanel.Dock="Left"
+                                                                                          Visibility="{Binding IsLoading, Converter={StaticResource BoolVis}}"
+                                                                                          Margin="0,0,5,0"
+                                                                                          VerticalAlignment="Center"/>
+                                                                    <TextBlock Text="{Binding Title}"
+                                                                               FontSize="10.5"
+                                                                               VerticalAlignment="Center"
+                                                                               TextTrimming="CharacterEllipsis"
+                                                                               Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                                </DockPanel>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                                <Button x:Name="NewTabBtn"
+                                                        Content="+"
+                                                        Click="NewTabBtn_Click"
+                                                        Width="22" Height="22"
+                                                        Padding="0"
+                                                        Margin="1,0,4,0"
+                                                        FontSize="14" FontWeight="Bold"
+                                                        Style="{StaticResource ModernButtonStyle}"
+                                                        ToolTip="New Tab (Google Search) · Ctrl+T"/>
+                                            </StackPanel>
+                                        </ScrollViewer>
+                                    </DockPanel>
+                                </Border>
+
+                                <!-- Compact Navigation & Google Search Bar -->
+                                <Border Padding="6,4" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,0,0,1">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="0,0,6,0">
+                                            <Button Content="&#xE72B;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Command="{Binding WebViewBackCommand}" Style="{StaticResource ModernButtonStyle}" Padding="7,4" Margin="0,0,3,0" ToolTip="Back"/>
+                                            <Button Content="&#xE72A;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Command="{Binding WebViewForwardCommand}" Style="{StaticResource ModernButtonStyle}" Padding="7,4" Margin="0,0,3,0" ToolTip="Forward"/>
+                                            <Button Content="&#xE72C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Command="{Binding WebViewReloadCommand}" Style="{StaticResource ModernButtonStyle}" Padding="7,4" Margin="0,0,6,0" ToolTip="Reload"/>
+                                            <Button Content="{Binding SiteDisplayName}" Command="{Binding OpenLocalhostNewTabCommand}" Style="{StaticResource PrimaryButtonStyle}" Padding="8,4" Margin="0,0,3,0" ToolTip="Open site in new tab"/>
+                                            <Button Content="Admin" Command="{Binding OpenBillCraftAdminCommand}" Style="{StaticResource PurpleButtonStyle}" Padding="8,4" Margin="0,0,3,0" ToolTip="Open Admin in new tab"/>
+                                            <Button Content="phpMyAdmin" Command="{Binding OpenPhpMyAdminCommand}" Style="{StaticResource ModernButtonStyle}" Padding="8,4" ToolTip="Open phpMyAdmin in new tab"/>
+                                        </StackPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0">
+                                            <Button Content="Go" Command="{Binding NavigateEmbeddedUrlCommand}" Style="{StaticResource SuccessButtonStyle}" Padding="8,4" Margin="0,0,3,0"/>
+                                            <Button Content="External" Command="{Binding OpenExternalBrowserCommand}" Style="{StaticResource ModernButtonStyle}" Padding="8,4"/>
+                                        </StackPanel>
+                                        <TextBox x:Name="EmbeddedUrlBox"
+                                                 Text="{Binding EmbeddedUrl, UpdateSourceTrigger=PropertyChanged}"
+                                                 Style="{StaticResource ModernTextBoxStyle}"
+                                                 VerticalContentAlignment="Center"
+                                                 ToolTip="Enter URL (e.g. localhost) or search Google..."
+                                                 KeyDown="EmbeddedUrlBox_KeyDown"/>
+                                    </DockPanel>
+                                </Border>
+                            </StackPanel>
+                            <Grid x:Name="WebViewHostGrid"/>
+                        </DockPanel>
+                    </Border>
+                </TabItem>
+
+                <!-- TAB 8: ENVIRONMENT VARIABLES (BillCraft account_db_config.php defaults) -->
+                <TabItem>
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <DockPanel LastChildFill="True">
+                            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button Content="+ Add Variable" Command="{Binding OpenAddEnvVarPopupCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,0"/>
+                                        <Button Content="Reset BillCraft Defaults" Command="{Binding ResetEnvVarsCommand}" Style="{StaticResource WarningButtonStyle}" Margin="0,0,6,0"/>
+                                        <Button Content="Save &amp; Apply to Apache" Command="{Binding SaveEnvVarsCommand}" Style="{StaticResource SuccessButtonStyle}"/>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Text="Environment Variables" FontSize="13.5" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Injected into Apache &amp; PHP (getenv / $_ENV) for htdocs/bill/account_db_config.php and custom apps." FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </StackPanel>
+
+                            <!-- Column Header -->
+                            <Grid DockPanel.Dock="Top" Margin="6,4,6,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="230"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="190"/>
+                                    <ColumnDefinition Width="42"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="VARIABLE NAME" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                <TextBlock Grid.Column="1" Text="VALUE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                <TextBlock Grid.Column="2" Text="NOTE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                <TextBlock Grid.Column="3" Text="" FontSize="10"/>
+                            </Grid>
+
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding EnvironmentVariables}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource RowDividerStyle}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="230"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="190"/>
+                                                        <ColumnDefinition Width="42"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBox Grid.Column="0" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" FontFamily="Cascadia Mono, Consolas" FontSize="11" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,8,0"/>
+                                                    <TextBox Grid.Column="1" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" FontFamily="Cascadia Mono, Consolas" FontSize="11" Style="{StaticResource ModernTextBoxStyle}" Margin="0,0,8,0"/>
+                                                    <TextBlock Grid.Column="2" Text="{Binding Description}" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
+                                                    <Button Grid.Column="3" Content="&#x2715;"
+                                                            Command="{Binding DataContext.RemoveEnvVarCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"
+                                                            Style="{StaticResource DangerButtonStyle}"
+                                                            Padding="6,3"
+                                                            HorizontalAlignment="Right"
+                                                            ToolTip="Remove Variable"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </DockPanel>
+                    </Border>
+                </TabItem>
+                <!-- TAB 9: CLOUDFLARE TUNNEL (GO LIVE / PUBLIC SHARE) -->
+                <TabItem>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <Border DockPanel.Dock="Right" CornerRadius="10" Padding="10,3" Background="{Binding TunnelState, Converter={StaticResource StateBrush}, ConverterParameter=bg}" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding TunnelStatusText}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding TunnelState, Converter={StaticResource StateBrush}}"/>
+                                        </Border>
+                                        <StackPanel>
+                                            <TextBlock Text="Cloudflare Tunnel (Go Live)" FontSize="13.5" FontWeight="SemiBold"/>
+                                            <TextBlock Text="Share your local website securely over HTTPS from anywhere while this PC and vngpServer stay ON." FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+
+                                    <Border Style="{StaticResource RowDividerStyle}">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="Download cloudflared" Command="{Binding DownloadCloudflaredCommand}" Style="{StaticResource PrimaryButtonStyle}" Padding="10,4"/>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="CLOUDFLARED ENGINE" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                <TextBlock Text="{Binding CloudflaredInstalledText}" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+
+                                    <Border Visibility="{Binding IsDefaultRootPasswordWarning, Converter={StaticResource BoolVis}}"
+                                            Background="{DynamicResource StatusOrangeBgBrush}"
+                                            CornerRadius="8" Padding="10,6" Margin="0,8,0,2">
+                                        <TextBlock Text="Security Tip: MySQL root password is still 'root'. Change it in Database &amp; Backups before going public."
+                                                   FontSize="11" Foreground="{DynamicResource StatusOrangeBrush}" TextWrapping="Wrap"/>
+                                    </Border>
+
+                                    <CheckBox Content="Block /phpmyadmin on Public Tunnel (Recommended — keeps phpMyAdmin local only)"
+                                              IsChecked="{Binding BlockPhpMyAdminOnTunnel}"
+                                              Foreground="{DynamicResource TextPrimaryBrush}"
+                                              Margin="0,8,0,2"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Quick Tunnel (Free, No Account) -->
+                            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <TextBlock Text="Quick Tunnel (Free · Instant HTTPS URL)" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                    <TextBlock Text="Generates a live trycloudflare.com URL with zero router setup or port forwarding." FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8"/>
+                                    <WrapPanel Margin="0,0,0,8">
+                                        <Button Content="Go Live (Quick Tunnel)" Command="{Binding StartQuickTunnelCommand}" Style="{StaticResource SuccessButtonStyle}" Margin="0,0,6,0"/>
+                                        <Button Content="Stop Tunnel" Command="{Binding StopTunnelCommand}" Style="{StaticResource DangerButtonStyle}" Margin="0,0,6,0"/>
+                                        <Button Content="Copy URL" Command="{Binding CopyTunnelUrlCommand}" Style="{StaticResource ModernButtonStyle}" Margin="0,0,6,0"/>
+                                        <Button Content="Open Public Link" Command="{Binding OpenTunnelUrlCommand}" Style="{StaticResource PrimaryButtonStyle}"/>
+                                    </WrapPanel>
+                                    <TextBox Text="{Binding TunnelPublicUrl, Mode=OneWay}" IsReadOnly="True"
+                                             FontFamily="Cascadia Mono, Consolas" FontSize="12" FontWeight="SemiBold"
+                                             Style="{StaticResource ModernTextBoxStyle}"
+                                             ToolTip="Your live public URL appears here"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Custom Domain / Named Tunnel -->
+                            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <TextBlock Text="Custom Domain / Named Tunnel (Optional)" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                    <TextBlock Text="Paste your Cloudflare Zero Trust tunnel token to connect a permanent domain (e.g. site.vngp.in). Stored DPAPI-encrypted." FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8" TextWrapping="Wrap"/>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Start Named Tunnel" Command="{Binding StartNamedTunnelCommand}" Style="{StaticResource PurpleButtonStyle}" Margin="8,0,0,0"/>
+                                        <TextBox Text="{Binding TunnelToken, UpdateSourceTrigger=PropertyChanged}" FontFamily="Cascadia Mono, Consolas" Style="{StaticResource ModernTextBoxStyle}" ToolTip="Cloudflare Tunnel Token"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Live Tunnel Logs -->
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Live Tunnel Logs" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,5"/>
+                                    <TextBox Text="{Binding TunnelLogs, Mode=OneWay}" IsReadOnly="True"
+                                             Height="135" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                             FontFamily="Cascadia Mono, Consolas" FontSize="10.5"
+                                             Style="{StaticResource ModernTextBoxStyle}"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </DockPanel>
+
+        <!-- THIN LEFT-EDGE HOVER / CLICK TRIGGER OVERLAY (floats above page) -->
+        <Border x:Name="LeftEdgeTrigger"
+                Width="10"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Stretch"
+                Background="#01FFFFFF"
+                Panel.ZIndex="25"
+                MouseEnter="LeftEdgeTrigger_MouseEnter"
+                MouseLeftButtonDown="LeftEdgeTrigger_MouseLeftButtonDown"
+                Cursor="Hand">
+            <Border Width="4" Height="56" CornerRadius="2" Background="{DynamicResource StatusBlueBrush}" Opacity="0.55" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="2,0,0,0"/>
+        </Border>
+
+        <!-- SLIDING OVERLAY VERTICAL SIDEBAR -->
+        <Border x:Name="SidebarPanel"
+                Width="182"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Stretch"
+                Background="{DynamicResource SidebarBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrushSubtle}"
+                BorderThickness="0,0,1,0"
+                Padding="10,12"
+                Panel.ZIndex="30"
+                MouseEnter="SidebarPanel_MouseEnter"
+                MouseLeave="SidebarPanel_MouseLeave">
+            <Border.RenderTransform>
+                <TranslateTransform x:Name="SidebarTransform" X="0"/>
+            </Border.RenderTransform>
+
+            <DockPanel LastChildFill="True">
+                <!-- Compact Header with Logo + Slide Toggle -->
+                <DockPanel DockPanel.Dock="Top" Margin="2,0,2,12">
+                    <Button DockPanel.Dock="Right"
+                            x:Name="SidebarToggleBtn"
+                            Click="SidebarToggleBtn_Click"
+                            Style="{StaticResource ModernButtonStyle}"
+                            Padding="6,4"
+                            ToolTip="Slide Sidebar In / Out">
+                        <TextBlock Text="&#xE700;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12"/>
+                    </Button>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="28" Height="28" CornerRadius="6" ClipToBounds="True" Margin="0,0,7,0">
+                            <Image Source="pack://application:,,,/Assets/logo.png" Stretch="Uniform"/>
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="vngpServer" FontSize="13.5" FontWeight="Bold"/>
+                            <TextBlock Text="Apache · PHP · MySQL" FontSize="9.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- Bottom Controls inside Sidebar (compact + Fullscreen tools) -->
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <Button Content="Exit Fullscreen (Esc)"
+                            Command="{Binding ExitFullscreenCommand}"
+                            Visibility="{Binding IsFullscreenSite, Converter={StaticResource BoolVis}}"
+                            Style="{StaticResource WarningButtonStyle}"
+                            Margin="0,0,0,5"/>
+                    <Button Command="{Binding ExitCommand}" Style="{StaticResource DangerButtonStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE7E8;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Exit"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <!-- Compact Vertical Navigation Tabs -->
+                <StackPanel>
+                    <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="Nav" Click="NavItem_Click" IsChecked="{Binding ActiveTabIndex, Converter={StaticResource IntEq}, ConverterParameter=0}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE80F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Control Panel"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="Nav" Click="SiteNavItem_Click" IsChecked="{Binding ActiveTabIndex, Converter={StaticResource IntEq}, ConverterParameter=7}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE774;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding SiteDisplayName}"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="Nav" Click="NavItem_Click" IsChecked="{Binding ActiveTabIndex, Converter={StaticResource IntEq}, ConverterParameter=1}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE90F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Configuration"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="Nav" Click="NavItem_Click" IsChecked="{Binding ActiveTabIndex, Converter={StaticResource IntEq}, ConverterParameter=8}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE756;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Env Variables"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="Nav" Click="NavItem_Click" IsChecked="{Binding ActiveTabIndex, Converter={StaticResource IntEq}, ConverterParameter=2}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE943;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="PHP &amp; Extensions"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="Nav" Click="NavItem_Click" IsChecked="{Binding ActiveTabIndex, Converter={StaticResource IntEq}, ConverterParameter=3}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE774;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Virtual Hosts &amp; SSL"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="Nav" Click="NavItem_Click" IsChecked="{Binding ActiveTabIndex, Converter={StaticResource IntEq}, ConverterParameter=9}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE753;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Public Tunnel"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="Nav" Click="NavItem_Click" IsChecked="{Binding ActiveTabIndex, Converter={StaticResource IntEq}, ConverterParameter=4}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8F1;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Database &amp; Backups"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="Nav" Click="NavItem_Click" IsChecked="{Binding ActiveTabIndex, Converter={StaticResource IntEq}, ConverterParameter=5}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8A5;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Projects &amp; Logs"/>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource NavButtonStyle}" GroupName="Nav" Click="NavItem_Click" IsChecked="{Binding ActiveTabIndex, Converter={StaticResource IntEq}, ConverterParameter=6}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Settings"/>
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <!-- MODERN MODAL POPUP: ADD ENVIRONMENT VARIABLE -->
+        <Grid x:Name="AddEnvVarModal"
+              Visibility="{Binding IsAddEnvVarPopupOpen, Converter={StaticResource BoolVis}}"
+              Background="#551E293B"
+              Panel.ZIndex="50"
+              IsVisibleChanged="AddEnvVarModal_IsVisibleChanged"
+              MouseLeftButtonDown="AddEnvVarBackdrop_MouseDown">
+            <Border Width="420"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center"
+                    Background="{DynamicResource CardBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrushSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="14"
+                    Padding="20,18"
+                    MouseLeftButtonDown="AddEnvVarCard_MouseDown">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,4">
+                        <Button DockPanel.Dock="Right"
+                                Content="&#x2715;"
+                                Command="{Binding CloseAddEnvVarPopupCommand}"
+                                Width="26" Height="26"
+                                Padding="0"
+                                Style="{StaticResource ModernButtonStyle}"
+                                ToolTip="Close (Esc)"/>
+                        <TextBlock Text="Add Environment Variable" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock Text="Available inside Apache &amp; PHP via getenv() and $_ENV."
+                               FontSize="11"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               Margin="0,0,0,14"/>
+
+                    <TextBlock Text="VARIABLE NAME" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/>
+                    <TextBox x:Name="EnvVarNameBox"
+                             Text="{Binding NewEnvVarName, UpdateSourceTrigger=PropertyChanged}"
+                             FontFamily="Cascadia Mono, Consolas"
+                             FontSize="12"
+                             Style="{StaticResource ModernTextBoxStyle}"
+                             Margin="0,0,0,12"
+                             KeyDown="EnvVarPopupInput_KeyDown"/>
+
+                    <TextBlock Text="VALUE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/>
+                    <TextBox Text="{Binding NewEnvVarValue, UpdateSourceTrigger=PropertyChanged}"
+                             FontFamily="Cascadia Mono, Consolas"
+                             FontSize="12"
+                             Style="{StaticResource ModernTextBoxStyle}"
+                             Margin="0,0,0,12"
+                             KeyDown="EnvVarPopupInput_KeyDown"/>
+
+                    <TextBlock Text="NOTE (OPTIONAL)" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,3"/>
+                    <TextBox Text="{Binding NewEnvVarDescription, UpdateSourceTrigger=PropertyChanged}"
+                             FontSize="11.5"
+                             Style="{StaticResource ModernTextBoxStyle}"
+                             Margin="0,0,0,10"
+                             KeyDown="EnvVarPopupInput_KeyDown"/>
+
+                    <TextBlock Text="{Binding EnvVarPopupError}"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource StatusRedBrush}"
+                               Margin="0,0,0,10"
+                               TextWrapping="Wrap"/>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="Cancel"
+                                Command="{Binding CloseAddEnvVarPopupCommand}"
+                                Style="{StaticResource ModernButtonStyle}"
+                                Padding="14,7"
+                                Margin="0,0,8,0"/>
+                        <Button Content="Add Variable"
+                                Command="{Binding AddEnvVarCommand}"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Padding="16,7"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- MODERN MODAL POPUP: COMPONENT VERSION DOWNLOADER -->
+        <Grid x:Name="ComponentDownloadModal"
+              Visibility="{Binding IsDownloadPopupOpen, Converter={StaticResource BoolVis}}"
+              Background="#551E293B"
+              Panel.ZIndex="55"
+              MouseLeftButtonDown="DownloadModalBackdrop_MouseDown">
+            <Border Width="560"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center"
+                    Background="{DynamicResource CardBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderBrushSubtle}"
+                    BorderThickness="1"
+                    CornerRadius="18"
+                    Padding="24,20"
+                    MouseLeftButtonDown="AddEnvVarCard_MouseDown">
+                <StackPanel>
+                    <!-- Header -->
+                    <DockPanel Margin="0,0,0,14">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                            <Button Command="{Binding RefreshDownloadVersionsCommand}"
+                                    Style="{StaticResource ModernButtonStyle}"
+                                    Padding="10,6"
+                                    Margin="0,0,6,0"
+                                    ToolTip="Check official servers for newest versions">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE72C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Refresh" FontSize="11.5" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Content="&#x2715;"
+                                    Command="{Binding CloseDownloadPopupCommand}"
+                                    Width="30" Height="30"
+                                    Padding="0"
+                                    FontSize="11"
+                                    Style="{StaticResource ModernButtonStyle}"
+                                    ToolTip="Close (Esc)"/>
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="40" Height="40" CornerRadius="12" Background="{DynamicResource NavActiveBrush}" Margin="0,0,12,0">
+                                <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" Foreground="{DynamicResource NavActiveTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding DownloadPopupTitle}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <TextBlock Text="Live official releases · Auto-installs &amp; configures inside vngpServer" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,1,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- Subtle Divider -->
+                    <Rectangle Height="1" Fill="{DynamicResource BorderBrushSubtle}" Margin="0,0,0,6"/>
+
+                    <!-- Version List (Blockless airy hairline rows) -->
+                    <ScrollViewer MaxHeight="255" VerticalScrollBarVisibility="Auto" Margin="0,0,0,14">
+                        <ItemsControl ItemsSource="{Binding DownloadOptions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="8,10" BorderBrush="{DynamicResource BorderBrushSubtle}" BorderThickness="0,0,0,1" CornerRadius="8">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="Transparent"/>
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource NavHoverBrush}"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right"
+                                                    Command="{Binding DataContext.StartComponentDownloadCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}"
+                                                    Style="{StaticResource PrimaryButtonStyle}"
+                                                    Padding="14,6"
+                                                    Margin="10,0,0,0"
+                                                    VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="Install" FontSize="11.5" FontWeight="SemiBold"/>
+                                                </StackPanel>
+                                            </Button>
+
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Border Width="30" Height="30" CornerRadius="9" Background="{DynamicResource InputBackgroundBrush}" Margin="0,0,10,0">
+                                                    <TextBlock Text="&#xE756;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{DynamicResource StatusBlueBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                        <Border Background="{DynamicResource NavActiveBrush}" CornerRadius="9" Padding="7,1.5" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding BadgeText}" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource NavActiveTextBrush}"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                                        <TextBlock Text="{Binding SizeLabel}" FontSize="10.5" FontWeight="Medium" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                        <TextBlock Text="  ·  Version " FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                        <TextBlock Text="{Binding Version}" FontSize="10.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <!-- Modern Rounded Progress Bar -->
+                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding DownloadProgressPercent}" Height="7" Margin="0,0,0,8">
+                        <ProgressBar.Template>
+                            <ControlTemplate TargetType="ProgressBar">
+                                <Border x:Name="PART_Track" Background="{DynamicResource InputBackgroundBrush}" CornerRadius="4" Height="{TemplateBinding Height}" ClipToBounds="True">
+                                    <Border x:Name="PART_Indicator" Background="{DynamicResource StatusBlueBrush}" HorizontalAlignment="Left" CornerRadius="4"/>
+                                </Border>
+                            </ControlTemplate>
+                        </ProgressBar.Template>
+                    </ProgressBar>
+
+                    <!-- Live Status with Compact 3-Dot Loader -->
+                    <DockPanel Margin="0,0,0,16">
+                        <TextBlock DockPanel.Dock="Right" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource StatusBlueBrush}" Margin="8,0,0,0">
+                            <Run Text="{Binding DownloadProgressPercent, Mode=OneWay}"/><Run Text="%"/>
+                        </TextBlock>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <controls:SlimTabDots Visibility="{Binding IsDownloadingComponent, Converter={StaticResource BoolVis}}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                            <controls:SlimTabDots Visibility="{Binding IsRefreshingVersions, Converter={StaticResource BoolVis}}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding DownloadStatusText}" FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" MaxWidth="430" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- Footer Actions -->
+                    <DockPanel>
+                        <Button DockPanel.Dock="Left"
+                                Command="{Binding InstallComponentFromZipCommand}"
+                                Style="{StaticResource ModernButtonStyle}"
+                                Padding="12,7">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE8DA;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11.5" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Install from Local .zip" FontSize="11.5"/>
+                            </StackPanel>
+                        </Button>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="Cancel"
+                                    Visibility="{Binding IsDownloadingComponent, Converter={StaticResource BoolVis}}"
+                                    Command="{Binding CancelComponentDownloadCommand}"
+                                    Style="{StaticResource DangerButtonStyle}"
+                                    Padding="14,7"
+                                    Margin="0,0,8,0"/>
+                            <Button Content="Done"
+                                    Command="{Binding CloseDownloadPopupCommand}"
+                                    Style="{StaticResource ModernButtonStyle}"
+                                    Padding="18,7"/>
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- FLOATING MODERN 3-DOT PROCESSING PILL -->
+        <Border Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Bottom"
+                Margin="0,0,0,46"
+                Padding="16,9"
+                CornerRadius="20"
+                Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrushSubtle}"
+                BorderThickness="1"
+                IsHitTestVisible="False"
+                Panel.ZIndex="40">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <controls:ThreeDotLoader Margin="0,0,10,0" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding StatusBanner}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" MaxWidth="360" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

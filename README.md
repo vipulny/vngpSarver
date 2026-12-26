@@ -1,29 +1,37 @@
 # vngpServer
 
-Modern, lightweight, standalone **Windows Local Server Manager** built with **C# + .NET 8 + WPF** — an efficient alternative to XAMPP with on-demand official component downloads.
+Modern, lightweight, standalone **multi-stack Windows Local Server Manager** built with **C# + .NET 8 + WPF** — an efficient alternative to XAMPP with on-demand official component downloads, **MySQL & PostgreSQL**, a built-in multi-tab browser, and **Cloudflare Tunnel**.
 
-## Download (`v1.0.0`)
+## Download (`v1.0.1`)
 
-Go to the [**Releases page**](https://github.com/vipulny/vngpSarver/releases/tag/v1.0.0) and download:
+Go to the [**Releases page**](https://github.com/vipulny/vngpSarver/releases/tag/v1.0.1) and download:
 
-- **`Setup.exe`** (~105.5 MB) — Windows Setup Installer (lets you choose both App Install Path and Project Folder `htdocs` path; default `C:\htdocs` with delete protection)
-- **`vngpServer-Slim-1.0.0.zip`** (~89.7 MB) — Portable Edition (extract and run `vngpServer.exe`)
+- **[`vngpServer-Setup-1.0.1.exe`](https://github.com/vipulny/vngpSarver/releases/download/v1.0.1/vngpServer-Setup-1.0.1.exe)** (~99.1 MB) — Windows 10/11 (x64) Setup Installer (recommended; lets you choose both App Install Path and Project Folder `htdocs` path, default `C:\htdocs` with delete protection, bundles Microsoft VC++ Redistributable `14.52.37025.0`, and supports safe uninstall prompts)
+- **[`vngpServer-Slim-1.0.1.zip`](https://github.com/vipulny/vngpSarver/releases/download/v1.0.1/vngpServer-Slim-1.0.1.zip)** (~89.7 MB) — Portable Slim Edition (extract and run `vngpServer.exe`)
 
-> **Slim On-Demand Design:** Apache, PHP, MySQL, and phpMyAdmin are **not bloated into the installer**. Click **Download** next to any module inside the Control Panel to fetch the latest official version directly from upstream servers with live progress and auto-configuration. Offline `.zip` import is also supported.
+> **Slim On-Demand Design:** Apache, PHP, MySQL, PostgreSQL, Node.js, Python, and phpMyAdmin are **not bloated into the installer**. Click **Download** next to any module inside the Control Panel to fetch official releases directly from upstream servers with live progress and auto-configuration. Offline `.zip` import is also supported.
 
 ## Key Features
 
-- **Control Panel & Real-Time Health Monitoring** — Apache, MySQL, PHP, and phpMyAdmin status based on real process + TCP port checks, CPU/RAM usage, uptime, response time, and live error logs.
-- **On-Demand Component Downloader** — Modern version picker modal with live official version fetching:
-  - Apache HTTP Server (Apache Lounge official Win64 builds)
-  - PHP Thread Safe x64 (official `windows.php.net` releases — supports multiple versions & switcher)
-  - Original MySQL Community Server (8.4 / 8.0 LTS)
-  - phpMyAdmin (official releases)
-- **Built-in Fullscreen Multi-Tab Browser** — WebView2-powered slim tabs (`+`, `✕`, `Ctrl+T`, `Ctrl+W`), compact 3-dot loading bounce, Google Search new-tab page, and auto-sliding vertical sidebar.
-- **Environment Variables Manager** — Modal popup to add/edit/remove variables automatically injected into Apache (`SetEnv`) and PHP (`getenv()` / `$_ENV`).
-- **Database & Security** — Host, Port, User, SSL Required, and Root Password management with automatic env sync, plus SQL backup/restore.
+- **Multi-Stack Launcher Home Screen** — Pick your runtime stack on launch and run multiple stacks **simultaneously** in the background (use **← Switch Stack** without stopping active servers; live `Running` badges show active ports):
+  - **Apache + PHP** — Full control panel with Apache, PHP & extensions, Virtual Hosts (`.vngp`), SSL, Configuration Manager, and phpMyAdmin (when MySQL is selected).
+  - **Node.js + Express** — Tailored panel without PHP/phpMyAdmin clutter, on-demand Node.js LTS download, one-click Express.js starter (`node-apps\app` + `npm install express`), and live Node logs.
+  - **Python + Flask / Django** — Tailored panel without PHP/phpMyAdmin clutter, embeddable Python download with automatic `pip` bootstrap, Flask/Django switcher, starter creation, and live Python logs.
+- **Database Engine Selector (MySQL & PostgreSQL)**
+  - **MySQL** (`3306`, user `root`, phpMyAdmin integration, SQL backup/restore, Host/Port/User/SSL/Password sync).
+  - **PostgreSQL** (`5432`, user `postgres`, on-demand EnterpriseDB Win64 binaries download, one-time `initdb` cluster init, graceful `pg_ctl stop -m fast`).
+- **On-Demand Component & VC++ Downloader** — Modern version picker modal with live official feeds:
+  - Apache HTTP Server (Apache Lounge Win64)
+  - PHP Thread Safe x64 (`windows.php.net`, multi-version switcher)
+  - Original MySQL Community Server (8.4 / 8.0 LTS) & PostgreSQL (17 / 16 Win64)
+  - Node.js LTS (`nodejs.org/dist/index.json`) & Python Embeddable (3.13 / 3.12 + auto `pip`)
+  - phpMyAdmin
+  - **VC++ Redistributable (`VC++` button in all 3 stacks)** — One-click download & install of Microsoft Visual C++ Runtime (`VCRUNTIME140.dll 14.52+` for VS18 / PHP 8.6 & PostgreSQL)
+- **Cloudflare Tunnel (`Public Tunnel`) for All 3 Stacks** — One-click `cloudflared` download, free Quick Tunnel HTTPS URL, optional Named Tunnel token (DPAPI-encrypted), quick **target stack switcher** (**Apache + PHP** `:80`, **Node.js + Express** `:3000`, **Python** `:5000`), and automatic `/phpmyadmin` public-request blocking when exposing Apache.
+- **Built-in Fullscreen Multi-Tab Browser** — WebView2-powered slim tabs (`+`, `✕`, `Ctrl+T`, `Ctrl+W`), compact 3-dot loading indicator, Google Search new-tab page, and auto-sliding vertical sidebar.
+- **Environment Variables Manager** — Modal popup to add/edit/remove variables injected into Apache/PHP (`SetEnv`, `getenv()` / `$_ENV`) as well as Node.js and Python processes.
 - **Virtual Hosts (`.vngp`) & Local HTTPS** — Automatic `.vngp` suffix normalization, self-signed SSL generator, and optional Windows `hosts` sync.
-- **Cloudflare Tunnel (`Public Tunnel`)** — One-click `cloudflared` download, free Quick Tunnel HTTPS URL, optional Named Tunnel token (DPAPI-encrypted), and automatic `/phpmyadmin` public-request blocking.
+- **Real-Time Health Monitoring & Auto-Updater** — Live process + TCP port status, CPU/RAM usage, uptime, response time, live logs, and built-in GitHub release update checker.
 
 ## System Requirements
 

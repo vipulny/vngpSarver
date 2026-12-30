@@ -1,0 +1,33 @@
+Windows Local Server Manager - Bundled Component Licenses & Notices
+====================================================================
+
+This distribution bundles unmodified official binaries of open-source server
+software so that users can run a complete local development stack offline.
+
+1. Apache HTTP Server (Win64)
+   - License: Apache License, Version 2.0
+   - Source: https://httpd.apache.org/ / https://www.apachelounge.com/
+   - Included in: apache/ (see apache/LICENSE.txt)
+
+2. PHP Runtime & Extensions (Windows x64 Thread Safe)
+   - License: PHP License, Version 3.01
+   - Source: https://windows.php.net/
+   - Included in: php/ and php-versions/ (see php/license.txt)
+
+3. MySQL Community Server (8.4 LTS Win64)
+   - License: GNU General Public License, Version 2 (GPLv2) with FOSS License Exception
+   - Source: https://dev.mysql.com/downloads/mysql/
+   - Included in: mysql/ (see mysql/LICENSE)
+
+4. phpMyAdmin
+   - License: GNU General Public License, Version 2 (GPLv2)
+   - Source: https://www.phpmyadmin.net/
+   - Included in: phpmyadmin/ (see phpmyadmin/LICENSE)
+
+5. MySqlConnector (.NET)
+   - License: MIT License
+   - Source: https://github.com/mysql-net/MySqlConnector
+
+6. Microsoft Visual C++ Redistributable (x64)
+   - License: Microsoft Software License Terms (redistributable installer)
+   - Source: https://aka.ms/vs/17/release/vc_redist.x64.exe

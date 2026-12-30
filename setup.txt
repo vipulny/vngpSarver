@@ -1,0 +1,213 @@
+================================================================
+  vngpServer v1.0.1 - Simple Setup & User Guide
+================================================================
+
+Welcome to vngpServer!
+vngpServer is a lightweight Windows app (Windows 10 / 11, 64-bit)
+that lets you run PHP, Node.js, and Python websites on your PC
+with MySQL or PostgreSQL — alone or all three at the same time.
+
+
+----------------------------------------------------------------
+1. DOWNLOAD & INSTALL
+----------------------------------------------------------------
+Download from GitHub Releases:
+https://github.com/vipulny/vngpSarver/releases/tag/v1.0.1
+
+Choose one:
+  - vngpServer-Setup-1.0.1.exe  (Recommended Windows Installer)
+  - vngpServer-Slim-1.0.1.zip   (Portable - extract and run)
+
+During setup (Setup.exe):
+  1. Choose where to install the app (default: Program Files).
+  2. Choose your Projects Folder (default: C:\project).
+  3. Setup also installs Microsoft VC++ Runtime (x64) if needed.
+  4. Finish setup and launch vngpServer.
+
+
+----------------------------------------------------------------
+2. PROJECT FOLDER STRUCTURE
+----------------------------------------------------------------
+Your projects folder (for example C:\project) has 3 subfolders:
+
+  project\
+  |-- htdocs\    -> Apache + PHP projects     (http://localhost/)
+  |-- node\      -> Node.js + Express apps    (http://localhost:3000/)
+  |-- app\       -> Python + Flask / Django   (http://localhost:5000/)
+
+Put each project in its matching folder:
+  - PHP / HTML website  -> project\htdocs\
+  - Node.js / Express   -> project\node\
+  - Python Flask/Django -> project\app\
+
+
+----------------------------------------------------------------
+3. FIRST-TIME COMPONENT DOWNLOAD (SLIM ON-DEMAND)
+----------------------------------------------------------------
+To keep the installer small, server engines are downloaded once
+from inside the app using fast parallel download:
+
+  - Apache       -> Click "Download" in the Apache row
+  - PHP          -> Click "Download" in the PHP row (8.4 recommended)
+  - phpMyAdmin   -> Click "Download" in the phpMyAdmin row
+  - MySQL        -> Click "Download" in the MySQL row
+  - PostgreSQL   -> Click "Download" in the PostgreSQL row
+  - Node.js      -> Click "Download" in the Node.js row
+  - Python       -> Click "Download" in the Python row (auto sets up pip)
+  - VC++ Runtime -> Click "VC++" (available in all 3 stack panels)
+
+Offline option:
+  You can also click "Install from Local .zip" in the download popup.
+
+
+----------------------------------------------------------------
+4. DEFAULT DATABASE LOGINS (LOCAL ONLY)
+----------------------------------------------------------------
+MySQL:
+  - Host     : localhost (127.0.0.1)
+  - Port     : 3306
+  - Username : root
+  - Password : root
+  - Tool     : phpMyAdmin (http://localhost/phpmyadmin/)
+
+PostgreSQL:
+  - Host     : 127.0.0.1
+  - Port     : 5432
+  - Username : postgres
+  - Password : postgres
+
+Important:
+  - Both databases are set up ONLY on the first run.
+  - Your existing database is never wiped on app restart or update.
+  - Change passwords before exposing a site publicly.
+
+
+----------------------------------------------------------------
+5. LAUNCHER SCREEN: HOW TO START
+----------------------------------------------------------------
+When vngpServer opens, you see 3 simple choices:
+
+  1. CHOOSE RUNTIME STACK
+     Click one card to select:
+       - Apache + PHP
+       - Node.js + Express
+       - Python + Flask / Django
+
+  2. CHOOSE DATABASE ENGINE
+     Click either:
+       - MySQL       (port 3306)
+       - PostgreSQL  (port 5432)
+
+  3. ASSIGN LOCALHOST
+     Pick from the dropdown:
+       - Apache  (default) -> http://localhost opens Apache (:80)
+       - Node.js           -> http://localhost redirects to :3000
+       - Python            -> http://localhost redirects to :5000
+
+Then click "Open Control Panel ->" (next to Exit).
+
+
+----------------------------------------------------------------
+6. RUNNING 1 SERVER ONLY
+----------------------------------------------------------------
+Example - running only Node.js (without Apache):
+  1. Select "Node.js + Express" and your database.
+  2. Set "Assign localhost to" -> "Node.js".
+  3. Click "Open Control Panel ->" and press "Start".
+  4. Type http://localhost in your browser — it automatically
+     opens http://localhost:3000/ cleanly!
+
+Example - running only Python (without Apache):
+  1. Select "Python + Flask / Django" and your database.
+  2. Set "Assign localhost to" -> "Python".
+  3. Click "Open Control Panel ->" and press "Start".
+  4. Type http://localhost in your browser — it automatically
+     opens http://localhost:5000/ cleanly!
+
+Note: Make sure Apache is stopped when port 80 redirect is used
+for Node.js or Python.
+
+
+----------------------------------------------------------------
+7. RUNNING ALL 3 SERVERS TOGETHER & CONNECTING THEM
+----------------------------------------------------------------
+You can run Apache + PHP, Node.js, and Python at the same time:
+
+  1. Start your first stack (for example Apache + PHP).
+  2. Click "<- Switch Stack" to go back to the Launcher.
+     (Your running servers STAY ON in the background!)
+  3. Open Node.js -> click "Start" (runs on port 3000).
+  4. Open Python  -> click "Start" (runs on port 5000).
+
+How they connect:
+  - PHP files called from Node.js or Python (like /api.php) are
+    automatically sent to Apache (project\htdocs\) and returned
+    to your app without CORS errors. (Keep Apache running for PHP.)
+  - From PHP / HTML / JS you can call:
+      Node.js API : http://localhost:3000/...
+      Python API  : http://localhost:5000/...
+  - All 3 stacks can share the same MySQL or PostgreSQL database.
+  - Both Node.js and Python receive these environment variables:
+      PROJECT_ROOT, HTDOCS_DIR, NODE_DIR, APP_DIR,
+      APACHE_URL, NODE_URL, PYTHON_URL,
+      DB_ENGINE, DB_HOST, DB_PORT, DB_USER, DB_PASS
+
+Tip: When running all 3 together, keep "Assign localhost to" set
+to "Apache" so port 80 belongs to Apache, Node uses :3000, and
+Python uses :5000.
+
+
+----------------------------------------------------------------
+8. PUBLIC TUNNEL (SHARE ONLINE WITH HTTPS)
+----------------------------------------------------------------
+Open "Public Tunnel" from the sidebar:
+
+  1. Click "Download cloudflared" (one time).
+  2. Choose Target Stack: Apache + PHP, Node.js, or Python
+     (it auto-matches your "Assign localhost to" choice).
+  3. Option A - Free Quick Tunnel:
+     Click "Go Live (Quick Tunnel)" to get a free HTTPS link.
+  4. Option B - Your Own Purchased Domain (Cloudflare Zero Trust):
+     - Step 1: Type your domain (e.g. myshop.com).
+     - Step 2: Click "1. Cloudflare Dashboard" / "2. Zero Trust
+               Tunnels" and "3. Copy http://127.0.0.1:<port>" to
+               create a Public Hostname in Cloudflare.
+     - Step 3: Paste your Tunnel Token and click
+               "Start Domain Tunnel".
+     - Use "Check Domain Live" to verify DNS & HTTPS.
+
+Security:
+  - /phpmyadmin is blocked on public tunnels by default when
+    Apache + PHP is exposed.
+  - Your site stays online only while your PC and vngpServer are ON.
+
+
+----------------------------------------------------------------
+9. TROUBLESHOOTING
+----------------------------------------------------------------
+- Port 80 already in use:
+  Check the yellow Port Conflict banner in Control Panel and click
+  "Use Suggested Port", or close the other app using port 80.
+
+- PHP shows VCRUNTIME140.dll error:
+  Click the "VC++" button in any stack panel to install the latest
+  Microsoft Visual C++ Redistributable (x64), then restart Apache.
+
+- PostgreSQL fails to start:
+  Open "Projects & Logs" -> choose "PostgreSQL" to view details.
+  vngpServer automatically cleans stale postmaster.pid files.
+
+- Need to keep projects & database when uninstalling:
+  During uninstall, vngpServer asks two separate questions:
+    1. Delete project folder? Choose NO to keep your projects.
+    2. Delete databases/backups/settings? Choose NO to keep data.
+  Next time you install, vngpServer reuses them automatically!
+
+
+----------------------------------------------------------------
+10. UPDATES & SOURCE
+----------------------------------------------------------------
+Check for updates anytime inside Settings -> "Check for Updates".
+Latest Releases : https://github.com/vipulny/vngpSarver/releases
+Repository      : https://github.com/vipulny/vngpSarver
+================================================================
